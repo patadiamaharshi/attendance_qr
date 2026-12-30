@@ -8,7 +8,21 @@ import { ApiService } from '../services/api.service';
     <div class="row g-3">
       <div class="col-12 col-lg-5">
         <div class="sa-card text-center">
-          <h5 class="fw-bold mb-3">Generate Company QR Code</h5>
+          <h5 class="fw-bold mb-1">Fixed Company Attendance QR</h5>
+          <p class="small text-muted mb-3">Permanent QR code — does not change or expire.</p>
+          <div class="p-3 border rounded bg-light mb-3">
+            <img src="assets/fixed-attendance-qr.png" alt="Fixed Attendance QR Code" class="img-fluid mb-2 rounded shadow-sm" style="max-width:260px;">
+            <div class="small fw-bold">HQ Main Entrance</div>
+            <div class="small text-success">Status: Active &amp; Permanent</div>
+            <div class="mt-2">
+              <a href="assets/fixed-attendance-qr.png" download="SmartAttend-Fixed-QR.png" mat-raised-button color="primary">
+                <mat-icon>download</mat-icon> Download Fixed QR
+              </a>
+            </div>
+          </div>
+
+          <mat-divider class="my-3"></mat-divider>
+          <p class="small text-muted mb-2">Optional: Generate an extra temporary QR code:</p>
           <div class="text-start mb-2">
             <label class="form-label small">Location Name</label>
             <input class="form-control" [(ngModel)]="locationName" placeholder="HQ Main Entrance">
@@ -18,21 +32,15 @@ import { ApiService } from '../services/api.service';
             <input type="number" class="form-control" [(ngModel)]="expiryMinutes" min="1" max="1440">
           </div>
           <div class="d-flex gap-2 mb-3">
-            <button mat-raised-button color="primary" class="flex-fill" (click)="generate()">
-              <mat-icon>qr_code_2</mat-icon> Generate QR
-            </button>
-            <button mat-stroked-button class="flex-fill" (click)="toggleAutoRotate()">
-              {{ autoRotate ? 'Stop Rotation' : 'Auto-Rotate' }}
+            <button mat-stroked-button color="primary" class="flex-fill" (click)="generate()">
+              <mat-icon>qr_code_2</mat-icon> Generate Extra QR
             </button>
           </div>
 
           <div *ngIf="generated" class="p-3 border rounded bg-light">
-            <img [src]="generated.qrDataUrl" alt="Attendance QR Code" class="img-fluid mb-2 rounded shadow-sm" style="max-width:260px;">
+            <img [src]="generated.qrDataUrl" alt="Attendance QR Code" class="img-fluid mb-2 rounded shadow-sm" style="max-width:220px;">
             <div class="small fw-bold">{{ generated.locationName }}</div>
             <div class="small text-muted">Valid until: {{ generated.validUntil | date:'medium' }}</div>
-            <div class="mt-2">
-              <textarea class="form-control form-control-sm" rows="2" readonly [value]="generated.token"></textarea>
-            </div>
           </div>
         </div>
       </div>

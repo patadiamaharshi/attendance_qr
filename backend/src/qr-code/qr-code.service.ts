@@ -47,7 +47,7 @@ export class QRCodeService {
     return crypto.createHash('sha256').update(token).digest('hex');
   }
 
-  verifySignedToken(token: string): SignedQRPayload {
+  verifySignedToken(token: string, ignorePayloadExp = false): SignedQRPayload {
     const parts = (token || '').split('.');
     if (parts.length !== 2) {
       throw new BadRequestException('Invalid QR token format');
@@ -71,7 +71,7 @@ export class QRCodeService {
       throw new BadRequestException('Malformed QR payload');
     }
 
-    if (!payload.exp || Date.now() > payload.exp) {
+    if (!ignorePayloadExp && (!payload.exp || Date.now() > payload.exp)) {
       throw new UnauthorizedException('QR code has expired. Please ask admin to refresh it.');
     }
 
@@ -140,7 +140,8 @@ export class QRCodeService {
   }
 
   async validateTokenAgainstDb(token: string) {
-    const payload = this.verifySignedToken(token);
+    // Verify HMAC signature first; allow DB validUntil (e.g. year 2099) to control fixed permanent QR expiry
+    const payload = this.verifySignedToken(token, true);
     const tokenHash = this.hashToken(token);
     const qr = await this.qrRepo.findOne({ where: { tokenHash } });
     if (!qr) {

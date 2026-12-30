@@ -14,15 +14,46 @@ import { ApiService } from '../services/api.service';
             <span class="badge bg-primary" *ngIf="nextScanType">Next: {{ nextScanType }}</span>
           </div>
 
-          <div id="qr-reader" class="w-100 rounded overflow-hidden mb-3" style="min-height: 260px; background:#111827;"></div>
+          <!-- Always works on mobile HTTP & HTTPS: opens native phone camera to capture QR -->
+          <div class="mb-3">
+            <input
+              #cameraFileInput
+              type="file"
+              accept="image/*"
+              capture="environment"
+              class="d-none"
+              (change)="onImageSelected($event)"
+            />
+            <button
+              mat-raised-button
+              color="primary"
+              class="scan-btn-mobile d-flex align-items-center justify-content-center gap-2"
+              (click)="cameraFileInput.click()"
+              [disabled]="processing"
+            >
+              <mat-icon>photo_camera</mat-icon>
+              <span>{{ processing ? 'Scanning QR...' : 'Open Phone Camera (Scan QR)' }}</span>
+            </button>
+            <div class="small text-muted text-center mt-1">
+              Recommended on mobile — works on both HTTP &amp; HTTPS.
+            </div>
+          </div>
+
+          <!-- Live camera preview (works on HTTPS or localhost) -->
+          <div id="qr-reader" class="w-100 rounded overflow-hidden mb-3" style="min-height: 220px; background:#111827;"></div>
 
           <div class="d-flex gap-2 mb-3">
-            <button mat-raised-button color="primary" class="flex-fill" (click)="startScanner()" [disabled]="scanning">
-              <mat-icon>camera_alt</mat-icon> Start Camera
+            <button mat-stroked-button color="primary" class="flex-fill" (click)="startScanner()" [disabled]="scanning || processing">
+              <mat-icon>videocam</mat-icon> Live Camera
             </button>
             <button mat-stroked-button class="flex-fill" (click)="stopScanner()" [disabled]="!scanning">
               Stop
             </button>
+          </div>
+
+          <div class="alert alert-warning small py-2 mb-3" *ngIf="!isSecureOrigin">
+            Live video camera requires <strong>HTTPS</strong> on mobile browsers. Tap
+            <strong>Open Phone Camera (Scan QR)</strong> above to take a quick photo of the QR code — it decodes instantly!
           </div>
 
           <mat-divider class="my-3"></mat-divider>
@@ -54,6 +85,10 @@ export class QrScannerComponent implements OnInit, OnDestroy {
   nextScanType = '';
   lastResult: any = null;
   errorMsg = '';
+  isSecureOrigin =
+    window.isSecureContext ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
 
   constructor(private api: ApiService, private snack: MatSnackBar) {}
 
@@ -62,12 +97,51 @@ export class QrScannerComponent implements OnInit, OnDestroy {
   }
 
   loadTodayStatus(): void {
-    this.api.getTodayAttendance().subscribe((res) => (this.nextScanType = res.nextScanType));
+    this.api.getTodayAttendance().subscribe({
+      next: (res) => (this.nextScanType = res.nextScanType),
+      error: () => {},
+    });
+  }
+
+  /**
+   * Decodes a QR code directly from a mobile camera photo or uploaded image.
+   * Works reliably on Android Chrome & iOS Safari even over plain HTTP.
+   */
+  async onImageSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.errorMsg = '';
+    this.lastResult = null;
+    this.processing = true;
+
+    try {
+      await this.stopScanner();
+      const fileScanner = new Html5Qrcode('qr-reader');
+      const decodedText = await fileScanner.scanFile(file, true);
+      fileScanner.clear();
+      this.processing = false;
+      this.submitScan(decodedText);
+    } catch {
+      this.processing = false;
+      this.errorMsg = 'Could not detect a QR code in that photo. Please hold the camera steady, closer, and retry.';
+      this.snack.open(this.errorMsg, 'Close', { duration: 5000 });
+    } finally {
+      input.value = '';
+    }
   }
 
   async startScanner(): Promise<void> {
     this.errorMsg = '';
     this.lastResult = null;
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      this.errorMsg =
+        'Live camera is blocked on plain HTTP. Use the "Open Phone Camera (Scan QR)" button above instead.';
+      return;
+    }
+
     try {
       this.scanner = new Html5Qrcode('qr-reader');
       this.scanning = true;
@@ -80,9 +154,10 @@ export class QrScannerComponent implements OnInit, OnDestroy {
         },
         () => {},
       );
-    } catch (err: any) {
+    } catch {
       this.scanning = false;
-      this.errorMsg = 'Camera access denied or unavailable. Use manual token fallback.';
+      this.errorMsg =
+        'Live camera permission denied or unavailable. Use "Open Phone Camera (Scan QR)" above instead.';
     }
   }
 

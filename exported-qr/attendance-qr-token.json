@@ -1,9 +1,10 @@
 {
   "locationName": "HQ Main Entrance",
+  "permanent": true,
   "validFrom": "2026-12-29T06:00:09.661Z",
-  "validUntil": "2026-12-29T07:00:09.661Z",
-  "expiryMinutes": 60,
+  "validUntil": "2099-12-31T23:59:59.000Z",
+  "expiryMinutes": 0,
   "tokenHash": "74939974b379311df006399845e10c55b4537f9f84b6396f39979f7fce47da1d",
   "token": "eyJub25jZSI6Ijk1ZTgwZDlmLWMzNzAtNDAzYi1hM2MxLThhMTQ1MzQ5ODVhMyIsImxvYyI6IkhRIE1haW4gRW50cmFuY2UiLCJpYXQiOjE3OTg1MjQwMDk2NjEsImV4cCI6MTc5ODUyNzYwOTY2MX0=.f6b8e3b79ee1b4cfa5ccaecb890c02579df3a5f2186cc61ddcf9bda16cc989ec",
-  "sqlInsert": "INSERT INTO qr_codes (token_hash, location_name, geofence_radius_meters, valid_from, valid_until, is_active, created_by) VALUES ('74939974b379311df006399845e10c55b4537f9f84b6396f39979f7fce47da1d', 'HQ Main Entrance', 200, '2026-12-29 06:00:09', '2026-12-29 07:00:09', 1, 1);"
+  "sqlInsert": "INSERT INTO qr_codes (token_hash, location_name, geofence_radius_meters, valid_from, valid_until, is_active, created_by) VALUES ('74939974b379311df006399845e10c55b4537f9f84b6396f39979f7fce47da1d', 'HQ Main Entrance', 200, '2026-12-29 06:00:09', '2099-12-31 23:59:59', 1, 1) ON DUPLICATE KEY UPDATE valid_until = '2099-12-31 23:59:59', is_active = 1;"
 }
